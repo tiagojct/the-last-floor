@@ -1,0 +1,15 @@
+# Quarterdeck project metadata. See ~/quarterdeck/templates/project/workspace.yml for the fields.
+name: the-last-floor
+category: apps
+type: other
+status: active
+build: local
+deploy_target: external
+deploy_method: "itch.io upload"
+url: ""
+host: ""
+build_command: ""
+artifact: static
+remote_path: ""
+service: ""
+checks: []
