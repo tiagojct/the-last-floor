@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04060c">
+<meta name="description" content="A night cleaner switches off a seven-storey building floor by floor, and the dark outside grows each night.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a14'/%3E%3Crect x='4' y='2' width='8' height='13' fill='%23161b29'/%3E%3Crect x='5' y='8' width='6' height='2' fill='%2368b885'/%3E%3Crect x='6' y='9' width='4' height='1' fill='%23fff8dc'/%3E%3C/svg%3E">
+<title>The Last Floor</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" width="480" height="270" role="img" aria-label="A seven-storey building at night, seen from the side"></canvas>
+  <p id="status" role="status"></p>
+  <button id="mute" type="button" aria-pressed="false">Sound on</button>
+  <section id="title" hidden>
+    <h1></h1>
+    <p class="keys">Arrow keys or A and D to walk.<br>Space to use a thing.<br>Up and Down at the lift or the stairs.<br>Or click where you want to go. M for sound.</p>
+    <div class="actions">
+      <button id="continue" type="button" hidden>Continue</button>
+      <button id="start" type="button">Start the shift</button>
+    </div>
+    <p id="endings" class="endings" hidden></p>
+    <p class="credits"></p>
+  </section>
+  <div id="say" aria-live="polite"></div>
+  <p id="prompt" aria-live="polite"></p>
+</main>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
