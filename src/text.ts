@@ -577,4 +577,4 @@ export function summary(g: Game): string {
   return lines.join('\n');
 }
 
-export const CREDITS = 'Made for Game Off 2026. Theme: shift.\nFrom a short story by Tiago Jacinto.\nCode, text, drawing and sound made with Claude Code and Antigravity.';
+export const CREDITS = 'From a short story by Tiago Jacinto.\nCode, text, drawing and sound made with Claude Code and Antigravity.';

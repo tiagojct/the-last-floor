@@ -1,6 +1,6 @@
 # The Last Floor
 
-A small browser game for [Game Off 2026](https://itch.io/jam/game-off-2026), theme SHIFT. You work the night shift as a cleaner. You switch off a building from the top floor down. Each floor takes something from the world outside, and the last switch takes the light. On some nights somebody asks you to leave a light on, and the contract allows two. A game has six nights and three endings.
+A small browser game. You work the night shift as a cleaner. You switch off a building from the top floor down. Each floor takes something from the world outside, and the last switch takes the light. On some nights somebody asks you to leave a light on, and the contract allows two. The game has six nights and three endings.
 
 ## Play
 
@@ -19,7 +19,7 @@ Node 22 or later.
 1. Run `npm install`.
 2. Run `npm run dev` to play it locally.
 3. Run `npm test` to run the rule, storage, audio, drawing, and game-loop tests.
-4. Run `npm run zip` to build `dist/` and package `the-last-floor.zip` for itch.io.
+4. Run `npm run zip` to build `dist/` and package `the-last-floor.zip` for upload to itch.io.
 
 TypeScript, HTML5 Canvas, and WebAudio, with no external runtime dependencies or asset files.
 
