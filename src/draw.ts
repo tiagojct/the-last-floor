@@ -565,7 +565,7 @@ export function town(c: C, d: number, t: number, still: boolean, w: World, night
         R(c, c3, x - 3 + sway, GROUND - 20, 3, 2);
         R(c, c3, x + 2 + sway, GROUND - 17, 3, 2);
       }
-      if (night === 3 || night === 4) {
+      if (night >= 3) {
         R(c, near > 0.5 ? 'rgba(226,236,250,0.52)' : 'rgba(120,138,168,0.28)', x - 2 + sway, GROUND - 22, 6, 1);
         R(c, near > 0.5 ? 'rgba(216,228,246,0.4)' : 'rgba(110,128,158,0.22)', x - 4 + sway, GROUND - 18, 3, 1);
       }
@@ -678,7 +678,7 @@ export function town(c: C, d: number, t: number, still: boolean, w: World, night
     c.globalAlpha = 1;
   }
 
-  if ((night === 3 || night === 4) && d < 5.5) {
+  if (night >= 3 && d < 5.5) {
     for (let i = 0; i < flakes.length; i++) {
       const fl = flakes[i]!;
       const fx = Math.round((((fl.x + w.drift * fl.vx) % W) + W) % W);
@@ -1791,7 +1791,7 @@ export function homeScene(
   drawChairAndBody(c, cleanerSeat);
   if (dark) {
     drawChairAndBody(c, sonSeat);
-    if (night === 1) drawChairAndBody(c, guestSeat);
+    if (night === 1 && sonWarm) drawChairAndBody(c, guestSeat);
   }
 
   // Grained timber kitchen table with overhang & apron rail
@@ -1806,7 +1806,7 @@ export function homeScene(
   drawSeatedArm(c, cleanerSeat);
   if (dark) {
     drawSeatedArm(c, sonSeat);
-    if (night === 1) drawSeatedArm(c, guestSeat);
+    if (night === 1 && sonWarm) drawSeatedArm(c, guestSeat);
     const f = still ? 0 : Math.sin(t * 13);
     // Brass chamberstick with finger loop, wax drip & 3-tone flame
     R(c, '#a88446', 262, 149, 13, 1);

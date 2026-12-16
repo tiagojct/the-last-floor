@@ -373,6 +373,37 @@ describe('the drawing', () => {
     draw.matchScene(ctx, 0.8, 1, false);
   });
 
+  it('draws the night-one guest only when the woman came, and keeps winter snow on the last night', async () => {
+    const draw = await import('../src/draw.ts');
+    const ops: { style: string; x: number; y: number; w: number; h: number }[] = [];
+    const grad = { addColorStop() {} };
+    const ctx = {
+      fillStyle: '' as string | CanvasGradient,
+      strokeStyle: '',
+      globalAlpha: 1,
+      save() {}, restore() {}, translate() {}, beginPath() {}, rect() {}, clip() {},
+      moveTo() {}, lineTo() {}, fill() {}, stroke() {},
+      createRadialGradient: () => grad,
+      createLinearGradient: () => grad,
+      fillRect(this: { fillStyle: string | CanvasGradient }, x: number, y: number, w: number, h: number) {
+        ops.push({ style: String(this.fillStyle), x, y, w, h });
+      },
+    } as unknown as CanvasRenderingContext2D;
+
+    draw.homeScene(ctx, true, 0, 0, true, 1, false);
+    expect(ops.some((o) => o.style === '#6b6948')).toBe(false);
+    ops.length = 0;
+    draw.homeScene(ctx, true, 0, 0, true, 1, true);
+    expect(ops.some((o) => o.style === '#6b6948')).toBe(true);
+
+    ops.length = 0;
+    draw.town(ctx, 0, 0, true, draw.fullWorld(), 5, true);
+    const snow = ops.filter(
+      (o) => o.style.startsWith('rgba(216,228,248') || o.style.startsWith('rgba(255,232,180'),
+    );
+    expect(snow.length).toBeGreaterThan(0);
+  });
+
   it('caches the Milky Way band onto OffscreenCanvas once when available', async () => {
     const gObj = globalThis as Record<string, unknown>;
     let offscreenRenders = 0;
@@ -720,6 +751,12 @@ describe('the game loop across nights', () => {
     expect(run2.state().mode).toBe('choice');
     expect(run2.state().cleanerVisible).toBe(true);
 
+    // Right-click on a choice row must not select it
+    const rowDowns = run2.elListeners.div?.pointerdown ?? [];
+    expect(rowDowns.length).toBeGreaterThanOrEqual(4);
+    rowDowns[0]!({ pointerType: 'mouse', button: 2, stopPropagation() {} });
+    expect(run2.state().mode).toBe('choice');
+
     // Pick Topic 1 ("Where is the boat?"), advance reply pages, then leave with Escape
     run2.press('Digit1');
     expect(run2.state().mode).toBe('pages');
@@ -728,5 +765,118 @@ describe('the game loop across nights', () => {
     expect(run2.state().mode).toBe('choice');
     run2.press('Escape');
     expect(run2.state().mode).toBe('play');
+  });
+});
+
+describe('audio Creation layers and unlock', () => {
+  interface Param {
+    value: number;
+    targets: number[];
+    setValueAtTime(v: number): void;
+    setTargetAtTime(v: number): void;
+    linearRampToValueAtTime(v: number): void;
+    exponentialRampToValueAtTime(v: number): void;
+    cancelScheduledValues(): void;
+  }
+  interface FakeContext {
+    state: 'running' | 'suspended';
+    resumeCalls: number;
+    oscCount: number;
+    bufCount: number;
+    gains: { gain: Param }[];
+  }
+
+  const makeParam = (initial = 0): Param => ({
+    value: initial,
+    targets: [],
+    setValueAtTime(v) { this.value = v; },
+    setTargetAtTime(v) { this.value = v; this.targets.push(v); },
+    linearRampToValueAtTime(v) { this.value = v; },
+    exponentialRampToValueAtTime(v) { this.value = v; },
+    cancelScheduledValues() {},
+  });
+
+  function makeAudioContext(contexts: FakeContext[], initial: 'running' | 'suspended') {
+    return class {
+      state: 'running' | 'suspended' = initial;
+      sampleRate = 8000;
+      currentTime = 0;
+      destination = {};
+      resumeCalls = 0;
+      oscCount = 0;
+      bufCount = 0;
+      gains: { gain: Param }[] = [];
+      constructor() { contexts.push(this); }
+      createGain() {
+        const node = { gain: makeParam(1), connect: (dest: unknown) => dest };
+        this.gains.push(node);
+        return node;
+      }
+      createBiquadFilter() {
+        return { type: 'lowpass', frequency: makeParam(350), Q: makeParam(1), connect: (dest: unknown) => dest };
+      }
+      createOscillator() {
+        this.oscCount++;
+        return { type: 'sine', frequency: makeParam(440), connect: (dest: unknown) => dest, start() {}, stop() {} };
+      }
+      createBuffer(_ch: number, len: number, sr: number) {
+        const arr = new Float32Array(len);
+        return { duration: len / sr, getChannelData: () => arr };
+      }
+      createBufferSource() {
+        this.bufCount++;
+        return { buffer: null, loop: false, connect: (dest: unknown) => dest, start() {} };
+      }
+      resume() {
+        this.resumeCalls++;
+        this.state = 'running';
+        return Promise.resolve();
+      }
+    };
+  }
+
+  it('drives the fifth-floor bird layer from world.birds without adding audio nodes', async () => {
+    const contexts: FakeContext[] = [];
+    const gObj = globalThis as Record<string, unknown>;
+    const prev = gObj.AudioContext;
+    gObj.AudioContext = makeAudioContext(contexts, 'running');
+    try {
+      vi.resetModules();
+      const audio = await import('../src/audio.ts');
+      audio.unlock();
+      const ctx = contexts[0]!;
+      expect(ctx.oscCount).toBe(7);
+      expect(ctx.bufCount).toBe(4);
+
+      const levels = { wind: 1, people: 1, birds: 1, moon: 1, trees: 1, sky: 1 };
+      audio.bed(1, levels);
+      const before = ctx.gains.map((g) => g.gain.targets.length);
+      const lastBefore = ctx.gains.map((g) => g.gain.targets.at(-1));
+      audio.bed(1, { ...levels, birds: 0 });
+      expect(
+        ctx.gains.some((g, i) => g.gain.targets.length > before[i]! && g.gain.targets.at(-1) !== lastBefore[i]),
+      ).toBe(true);
+    } finally {
+      if (prev === undefined) delete gObj.AudioContext;
+      else gObj.AudioContext = prev;
+    }
+  });
+
+  it('resumes a newly created suspended AudioContext during unlock', async () => {
+    const contexts: FakeContext[] = [];
+    const gObj = globalThis as Record<string, unknown>;
+    const prev = gObj.AudioContext;
+    gObj.AudioContext = makeAudioContext(contexts, 'suspended');
+    try {
+      vi.resetModules();
+      const audio = await import('../src/audio.ts');
+      audio.unlock();
+      const ctx = contexts[0]!;
+      expect(ctx.resumeCalls).toBe(1);
+      expect(ctx.state).toBe('running');
+    } finally {
+      if (prev === undefined) delete gObj.AudioContext;
+      else gObj.AudioContext = prev;
+    }
   });
 });

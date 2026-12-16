@@ -18,6 +18,7 @@ let hum: GainNode;
 let windGain: GainNode;
 let city: GainNode;
 let tankGain: GainNode;
+let birdGain: GainNode;
 let moonGain: GainNode;
 let leafGain: GainNode;
 let skyGain: GainNode;
@@ -97,6 +98,14 @@ export function unlock(): void {
   tankFilter.frequency.value = 640;
   tankFilter.Q.value = 2.4;
   tankSrc.connect(tankFilter).connect(tankGain).connect(master);
+  // Layer 5 (Day 5): the birds on the wires, a thin high shimmer from the same noise source
+  birdGain = ctx.createGain();
+  birdGain.gain.value = 0;
+  const birdBp = ctx.createBiquadFilter();
+  birdBp.type = 'bandpass';
+  birdBp.frequency.value = 3900;
+  birdBp.Q.value = 4.6;
+  tankSrc.connect(birdBp).connect(birdGain).connect(master);
   tankSrc.start(0, 0.4);
 
   // Layer 4 (Day 4): crystalline silver lunar overtone
@@ -142,6 +151,7 @@ export function unlock(): void {
     o.start();
   }
   skyLp.connect(skyGain).connect(master);
+  if (ctx.state === 'suspended') void Promise.resolve(ctx.resume()).catch(() => {});
 }
 
 function makeWhite(seconds: number): AudioBuffer {
@@ -224,7 +234,7 @@ export function bed(
   if (!ctx || muted || hidden) return;
   const w = world ?? SILENT_WORLD;
   const q = (n: number) => Math.round(n * 120);
-  const sig = `${q(lit)}|${q(w.wind)}|${q(w.people)}|${q(w.moon)}|${q(w.trees)}|${q(w.sky)}|${q(tank)}|${q(listen)}|${underGlass ? 1 : 0}|${time}`;
+  const sig = `${q(lit)}|${q(w.wind)}|${q(w.people)}|${q(w.birds)}|${q(w.moon)}|${q(w.trees)}|${q(w.sky)}|${q(tank)}|${q(listen)}|${underGlass ? 1 : 0}|${time}`;
   if (sig === lastSig) return;
   lastSig = sig;
 
@@ -235,6 +245,7 @@ export function bed(
   ramp(hum, lit * 0.046 * inTrim, now, time);
   ramp(windGain, w.wind * 0.016 * outBoost, now, time);
   ramp(city, (0.12 * w.sky + 0.36 * w.people) * outBoost, now, time);
+  ramp(birdGain, w.birds * 0.0056 * outBoost, now, time);
   ramp(tankGain, tank * 0.018, now, 0.12);
   ramp(moonGain, w.moon * (underGlass ? 0.0052 : 0.0024) * outBoost, now, time);
   ramp(leafGain, w.trees * (0.25 + 0.75 * w.wind) * 0.0085 * outBoost, now, time);

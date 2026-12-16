@@ -208,6 +208,7 @@ function showPages(list: string[], then: () => void, opts: PageOpts = {}): void 
   pageAt = 0;
   after = then;
   mode = 'pages';
+  walking = 0;
   hover = null;
   pointerHolding = false;
   holdProgress = 0;
@@ -262,6 +263,7 @@ function resetFloorLum(): void {
 
 function place(): void {
   x = 190; floor = 7; y = floorY(7); liftY = floorY(7); dir = 1;
+  walking = 0; lastClickAt = -1; lastClickX = 0; holdTickAt = 0;
   outcome = null;
   goal = null; hover = null; note = ''; moving = null; out = false; outX = 354; met = false;
   idleTime = 0; listenAmt = 0; bloomedRest = false; brisk = false; shiftHeld = false;
@@ -516,8 +518,9 @@ function renderChoices(): void {
       }
     });
     row.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       ev.stopPropagation();
-      touchMode = (ev as PointerEvent).pointerType === 'touch';
+      touchMode = ev.pointerType === 'touch';
       audio.unlock();
       pickChoice(idx);
     });
@@ -543,6 +546,7 @@ function openChoice(): void {
   choiceTop = floor <= 2;
   mode = 'choice';
   held.clear();
+  walking = 0;
   brisk = false;
   goal = null;
   hover = null;
@@ -714,6 +718,7 @@ function ride(to: Floor, how: Way): void {
   moving = how;
   floor = to;
   x = how === 'lift' ? LIFT : STAIRS;
+  hover = null;
   note = '';
   if (how === 'lift') audio.sfx.lift();
   else {
